@@ -367,7 +367,7 @@ enum UnitMoveType
 
 #define MAX_MOVE_TYPE     9
 
-enum MovementFlags
+enum MovementFlags : uint32
 {
     MOVEMENTFLAG_NONE                       = 0x00000000,
     MOVEMENTFLAG_FORWARD                    = 0x00000001,
