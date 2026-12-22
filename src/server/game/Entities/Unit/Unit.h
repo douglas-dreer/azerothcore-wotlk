@@ -1078,8 +1078,21 @@ public:
 
     [[nodiscard]] Stats GetStatByAuraGroup(UnitMods unitMod) const;
 
-    [[nodiscard]] float GetCreateStat(Stats stat) const { return m_createStats[stat]; }
-    void SetCreateStat(Stats stat, float val) { m_createStats[stat] = val; }
+    [[nodiscard]] float GetCreateStat(Stats stat) const
+    {
+        if (stat >= MAX_STATS)
+            return 0.0f;
+
+        return m_createStats[stat];
+    }
+
+    void SetCreateStat(Stats stat, float val)
+    {
+        if (stat >= MAX_STATS)
+            return;
+
+        m_createStats[stat] = val;
+    }
 
     [[nodiscard]] float GetPosStat(Stats stat) const { return GetFloatValue(static_cast<uint16>(UNIT_FIELD_POSSTAT0) +  stat); }
     [[nodiscard]] float GetNegStat(Stats stat) const { return GetFloatValue(static_cast<uint16>(UNIT_FIELD_NEGSTAT0) +  stat); }
