@@ -3887,7 +3887,7 @@ enum BattlegroundQueueTypeId : uint8
     MAX_BATTLEGROUND_QUEUE_TYPES = 20,
 };
 
-enum GroupJoinBattlegroundResult
+enum GroupJoinBattlegroundResult : int32
 {
     // positive values are indexes in BattlemasterList.dbc
     ERR_GROUP_JOIN_BATTLEGROUND_FAIL        = 0,            // Your group has joined a battleground queue, but you are not eligible (showed for non existing BattlemasterList.dbc indexes)
