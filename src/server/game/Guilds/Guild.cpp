@@ -34,6 +34,7 @@
 #include "RBAC.h"
 #include "ScriptMgr.h"
 #include "SocialMgr.h"
+#include "StringFormat.h"
 #include "World.h"
 #include "WorldSession.h"
 #include <boost/iterator/counting_iterator.hpp>
@@ -1774,8 +1775,22 @@ void Guild::HandleMemberDepositMoney(WorldSession* session, uint32 amount)
     _BroadcastEvent(GE_BANK_MONEY_SET, ObjectGuid::Empty, aux.c_str());
 
     if (amount > 10 * GOLD)     // receiver_acc = Guild id, receiver_name = Guild name
-        CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"(guild members: {}, new amount: {}, leader guid low: {}, sender level: {})\", NOW(), {})",
-            session->GetAccountId(), player->GetGUID().GetCounter(), player->GetName(), session->GetLoggableRemoteAddress(), GetId(), GetName(), amount, GetMemberCount(), GetTotalBankMoney(), GetLeaderGUID().GetCounter(), player->GetLevel(), 3);
+    {
+        std::string topic = Acore::StringFormat("(guild members: {}, new amount: {}, leader guid low: {}, sender level: {})",
+            GetMemberCount(), GetTotalBankMoney(), GetLeaderGUID().GetCounter(), player->GetLevel());
+
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_INS_LOG_MONEY);
+        stmt->SetData(0, session->GetAccountId());
+        stmt->SetData(1, player->GetGUID().GetCounter());
+        stmt->SetData(2, player->GetName());
+        stmt->SetData(3, session->GetLoggableRemoteAddress());
+        stmt->SetData(4, GetId());
+        stmt->SetData(5, GetName());
+        stmt->SetData(6, amount);
+        stmt->SetData(7, topic);
+        stmt->SetData(8, 3);
+        CharacterDatabase.Execute(stmt);
+    }
 }
 
 bool Guild::HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool repair,
@@ -1853,8 +1868,22 @@ bool Guild::HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool
     }
 
     if (amount > 10 * GOLD)     // sender_acc = 0 (guild has no account), sender_guid = Guild id, sender_name = Guild name
-        CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"(guild, members: {}, new amount: {}, leader guid low: {}, withdrawer level: {})\", NOW(), {})",
-            0, GetId(), GetName(), session->GetLoggableRemoteAddress(), session->GetAccountId(), player->GetName(), amount, GetMemberCount(), GetTotalBankMoney(), GetLeaderGUID().GetCounter(), player->GetLevel(), 4);
+    {
+        std::string topic = Acore::StringFormat("(guild, members: {}, new amount: {}, leader guid low: {}, withdrawer level: {})",
+            GetMemberCount(), GetTotalBankMoney(), GetLeaderGUID().GetCounter(), player->GetLevel());
+
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_INS_LOG_MONEY);
+        stmt->SetData(0, 0);
+        stmt->SetData(1, GetId());
+        stmt->SetData(2, GetName());
+        stmt->SetData(3, session->GetLoggableRemoteAddress());
+        stmt->SetData(4, session->GetAccountId());
+        stmt->SetData(5, player->GetName());
+        stmt->SetData(6, amount);
+        stmt->SetData(7, topic);
+        stmt->SetData(8, 4);
+        CharacterDatabase.Execute(stmt);
+    }
 
     std::string aux = Acore::Impl::ByteArrayToHexStr(reinterpret_cast<uint8*>(&m_bankMoney), 8, true);
     _BroadcastEvent(GE_BANK_MONEY_SET, ObjectGuid::Empty, aux.c_str());

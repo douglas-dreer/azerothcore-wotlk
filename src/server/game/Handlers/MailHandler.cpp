@@ -352,9 +352,17 @@ void WorldSession::HandleSendMail(WorldPacket& recvData)
 
         if (money >= 10 * GOLD)
         {
-            CleanStringForMysqlQuery(subject);
-            CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"{}\", NOW(), {})",
-                GetAccountId(), player->GetGUID().GetCounter(), player->GetName(), player->GetSession()->GetLoggableRemoteAddress(), rc_account, receiver, money, subject, 5);
+            CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_INS_LOG_MONEY);
+            stmt->SetData(0, GetAccountId());
+            stmt->SetData(1, player->GetGUID().GetCounter());
+            stmt->SetData(2, player->GetName());
+            stmt->SetData(3, player->GetSession()->GetLoggableRemoteAddress());
+            stmt->SetData(4, rc_account);
+            stmt->SetData(5, receiver);
+            stmt->SetData(6, money);
+            stmt->SetData(7, subject);
+            stmt->SetData(8, 5);
+            CharacterDatabase.Execute(stmt);
         }
     }
 
@@ -595,10 +603,17 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
                     {
                         senderName = sObjectMgr->GetAcoreStringForDBCLocale(LANG_UNKNOWN);
                     }
-                    std::string subj = m->subject;
-                    CleanStringForMysqlQuery(subj);
-                    CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"{}\", NOW(), {})",
-                        GetAccountId(), player->GetGUID().GetCounter(), player->GetName(), player->GetSession()->GetLoggableRemoteAddress(), sender_accId, senderName, m->COD, subj, 1);
+                    CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_INS_LOG_MONEY);
+                    stmt->SetData(0, GetAccountId());
+                    stmt->SetData(1, player->GetGUID().GetCounter());
+                    stmt->SetData(2, player->GetName());
+                    stmt->SetData(3, player->GetSession()->GetLoggableRemoteAddress());
+                    stmt->SetData(4, sender_accId);
+                    stmt->SetData(5, senderName);
+                    stmt->SetData(6, m->COD);
+                    stmt->SetData(7, m->subject);
+                    stmt->SetData(8, 1);
+                    CharacterDatabase.Execute(stmt);
                 }
             }
 

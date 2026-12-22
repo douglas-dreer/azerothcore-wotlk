@@ -26,6 +26,7 @@
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "ScriptMgr.h"
+#include "StringFormat.h"
 #include "UpdateTime.h"
 #include "World.h"
 #include "WorldPacket.h"
@@ -234,8 +235,20 @@ void AuctionHouseMgr::SendAuctionSuccessfulMail(AuctionEntry* auction, Character
                     owner_name = gpd_owner->Name;
                     owner_level = gpd_owner->Level;
                 }
-                CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"profit: {}g, bidder: {} {} lvl (guid: {}), seller: {} {} lvl (guid: {}), item {} ({})\", NOW(), {})",
-                    gpd->AccountId, auction->bidder.GetCounter(), gpd->Name, bidder ? bidder->GetSession()->GetLoggableRemoteAddress() : "", owner_accId, owner_name, auction->bid, (profit / GOLD), gpd->Name, gpd->Level, auction->bidder.GetCounter(), owner_name, owner_level, auction->owner.GetCounter(), auction->item_template, auction->itemCount, 2);
+                std::string topic = Acore::StringFormat("profit: {}g, bidder: {} {} lvl (guid: {}), seller: {} {} lvl (guid: {}), item {} ({})",
+                    (profit / GOLD), gpd->Name, gpd->Level, auction->bidder.GetCounter(), owner_name, owner_level, auction->owner.GetCounter(), auction->item_template, auction->itemCount);
+
+                CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_INS_LOG_MONEY);
+                stmt->SetData(0, gpd->AccountId);
+                stmt->SetData(1, auction->bidder.GetCounter());
+                stmt->SetData(2, gpd->Name);
+                stmt->SetData(3, bidder ? bidder->GetSession()->GetLoggableRemoteAddress() : "");
+                stmt->SetData(4, owner_accId);
+                stmt->SetData(5, owner_name);
+                stmt->SetData(6, auction->bid);
+                stmt->SetData(7, topic);
+                stmt->SetData(8, 2);
+                CharacterDatabase.Execute(stmt);
             }
     }
 }
