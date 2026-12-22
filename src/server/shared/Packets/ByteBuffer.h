@@ -298,7 +298,7 @@ public:
     {
         if (pos >= size())
         {
-            throw ByteBufferPositionException(false, pos, 1, size());
+            throw ByteBufferPositionException(false, pos, size(), 1);
         }
 
         return _storage[pos];
@@ -308,7 +308,7 @@ public:
     {
         if (pos >= size())
         {
-            throw ByteBufferPositionException(false, pos, 1, size());
+            throw ByteBufferPositionException(false, pos, size(), 1);
         }
 
         return _storage[pos];
@@ -340,9 +340,9 @@ public:
 
     void read_skip(std::size_t skip)
     {
-        if (_rpos + skip > size())
+        if (skip > size() || _rpos > size() - skip)
         {
-            throw ByteBufferPositionException(false, _rpos, skip, size());
+            throw ByteBufferPositionException(false, _rpos, size(), skip);
         }
 
         _rpos += skip;
@@ -357,21 +357,22 @@ public:
 
     template <typename T> [[nodiscard]] T read(std::size_t pos) const
     {
-        if (pos + sizeof(T) > size())
+        if (pos > size() || sizeof(T) > size() - pos)
         {
-            throw ByteBufferPositionException(false, pos, sizeof(T), size());
+            throw ByteBufferPositionException(false, pos, size(), sizeof(T));
         }
 
-        T val = *((T const*)&_storage[pos]);
+        T val;
+        std::memcpy(&val, _storage.data() + pos, sizeof(T));
         EndianConvert(val);
         return val;
     }
 
     void read(uint8* dest, std::size_t len)
     {
-        if (_rpos  + len > size())
+        if (len > size() || _rpos > size() - len)
         {
-            throw ByteBufferPositionException(false, _rpos, len, size());
+            throw ByteBufferPositionException(false, _rpos, size(), len);
         }
 
         std::memcpy(dest, &_storage[_rpos], len);
@@ -388,7 +389,7 @@ public:
     {
         if (rpos() + 1 > size())
         {
-            throw ByteBufferPositionException(false, _rpos, 1, size());
+            throw ByteBufferPositionException(false, _rpos, size(), 1);
         }
 
         guid = 0;
@@ -402,7 +403,7 @@ public:
             {
                 if (rpos() + 1 > size())
                 {
-                    throw ByteBufferPositionException(false, _rpos, 1, size());
+                    throw ByteBufferPositionException(false, _rpos, size(), 1);
                 }
 
                 uint8 bit;
@@ -425,7 +426,7 @@ public:
     {
         if (_storage.empty())
         {
-            throw ByteBufferException();
+            throw ByteBufferPositionException(false, 0, 0, 1);
         }
 
         return _storage.data();
@@ -435,7 +436,7 @@ public:
     {
         if (_storage.empty())
         {
-            throw ByteBufferException();
+            throw ByteBufferPositionException(false, 0, 0, 1);
         }
 
         return _storage.data();

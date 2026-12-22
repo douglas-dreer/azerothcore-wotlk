@@ -96,6 +96,7 @@ uint32 ByteBuffer::ReadPackedTime()
 {
     auto packedDate = read<uint32>();
     tm lt = tm();
+    lt.tm_isdst = -1; // let mktime decide whether DST applies
 
     lt.tm_min = packedDate & 0x3F;
     lt.tm_hour = (packedDate >> 6) & 0x1F;
@@ -142,9 +143,11 @@ void ByteBuffer::AppendPackedTime(time_t time)
 
 void ByteBuffer::put(std::size_t pos, uint8 const* src, std::size_t cnt)
 {
-    ASSERT(pos + cnt <= size(), "Attempted to put value with size: {} in ByteBuffer (pos: {} size: {})", cnt, pos, size());
-    ASSERT(src, "Attempted to put a NULL-pointer in ByteBuffer (pos: {} size: {})", pos, size());
-    ASSERT(cnt, "Attempted to put a zero-sized value in ByteBuffer (pos: {} size: {})", pos, size());
+    if (pos > size() || cnt > size() - pos)
+        throw ByteBufferPositionException(true, pos, size(), cnt);
+
+    if (!src || !cnt)
+        throw ByteBufferSourceException(pos, size(), cnt);
 
     std::memcpy(&_storage[pos], src, cnt);
 }
