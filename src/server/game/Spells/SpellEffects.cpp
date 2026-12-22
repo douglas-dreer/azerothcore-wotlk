@@ -351,7 +351,8 @@ void Spell::EffectSchoolDMG(SpellEffIndex effIndex)
                             if (ihit->effectMask & (1 << effIndex))
                                 ++count;
 
-                        damage /= count;                    // divide to all targets
+                        if (count > 1)
+                            damage /= count;                    // divide to all targets
                     }
                     break;
                 }
