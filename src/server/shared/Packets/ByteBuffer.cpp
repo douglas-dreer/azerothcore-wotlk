@@ -96,6 +96,7 @@ uint32 ByteBuffer::ReadPackedTime()
 {
     auto packedDate = read<uint32>();
     tm lt = tm();
+    lt.tm_isdst = -1; // let mktime decide whether DST applies
 
     lt.tm_min = packedDate & 0x3F;
     lt.tm_hour = (packedDate >> 6) & 0x1F;
