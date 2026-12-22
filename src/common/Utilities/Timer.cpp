@@ -29,6 +29,22 @@ namespace Acore::TimeDiff // in us
     constexpr uint64 DAYS = 24 * HOURS;
 }
 
+namespace
+{
+    // std::localtime returns a pointer to a shared static buffer; the server is
+    // multithreaded, so use the reentrant variants instead.
+    std::tm LocalTime(time_t const* t)
+    {
+        std::tm lt{};
+#if AC_PLATFORM == AC_PLATFORM_WINDOWS
+        localtime_s(&lt, t);
+#else
+        localtime_r(t, &lt);
+#endif
+        return lt;
+    }
+}
+
 template<>
 AC_COMMON_API uint32 Acore::Time::TimeStringTo<Seconds>(std::string_view timestring)
 {
@@ -280,7 +296,8 @@ std::string Acore::Time::TimeToTimestampStr(Seconds time /*= 0s*/, std::string_v
         format = "%Y-%m-%d %X";
     }
 
-    ss << std::put_time(std::localtime(&t), format.c_str());
+    std::tm lt = LocalTime(&t);
+    ss << std::put_time(&lt, format.c_str());
     return ss.str();
 }
 
@@ -295,7 +312,8 @@ std::string Acore::Time::TimeToHumanReadable(Seconds time /*= 0s*/, std::string_
         format = "%a %b %d %Y %X";
     }
 
-    ss << std::put_time(std::localtime(&t), format.c_str());
+    std::tm lt = LocalTime(&t);
+    ss << std::put_time(&lt, format.c_str());
     return ss.str();
 }
 
