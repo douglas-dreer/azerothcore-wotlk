@@ -12202,6 +12202,9 @@ float Unit::GetTotalAttackPowerValue(WeaponAttackType attType, Unit* victim) con
 
 float Unit::GetWeaponDamageRange(WeaponAttackType attType, WeaponDamageRange type, uint8 damageIndex /*= 0*/) const
 {
+    if (attType >= MAX_ATTACK || type >= MAX_WEAPON_DAMAGE_RANGE || damageIndex >= MAX_ITEM_PROTO_DAMAGES)
+        return 0.0f;
+
     if (attType == OFF_ATTACK && !HasOffhandWeaponForAttack())
         return 0.0f;
 
