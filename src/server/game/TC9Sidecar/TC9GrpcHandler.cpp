@@ -25,10 +25,17 @@
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Player.h"
+#include <algorithm>
+#include <cstring>
 #include <future>
 
 namespace
 {
+// A player cannot own more items than this. Extra guids in a sidecar request could
+// only ever fail the lookup, so truncating keeps the reply identical for valid
+// requests while bounding the work done for a malformed one.
+constexpr int MAX_ITEM_GUIDS = 4096;
+
 // The sidecar acts on the reply right away, so the change must be committed before the handler returns.
 // Queued rather than direct, so it can't overtake an older queued save of the player (one async worker, the default).
 void CommitBeforeReply(CharacterDatabaseTransaction trans)
@@ -70,12 +77,12 @@ GetPlayerItemsByGuidsResponse ToCloud9GrpcHandler::GetPlayerItemsByGuids(uint64 
         return resp;
     }
 
+    itemsLen = std::min(itemsLen, MAX_ITEM_GUIDS);
+
     int itemsFound = 0;
-    std::unique_ptr<Item* []> foundItems(new Item * [itemsLen]);
     for (int i = 0; i < itemsLen; i++)
     {
-        foundItems[i] = player->GetItemByGuid(ObjectGuid(items[i]));
-        if (foundItems[i])
+        if (player->GetItemByGuid(ObjectGuid(items[i])))
             itemsFound++;
     }
 
@@ -87,10 +94,9 @@ GetPlayerItemsByGuidsResponse ToCloud9GrpcHandler::GetPlayerItemsByGuids(uint64 
     int itemsResultsItr = 0;
     for (int i = 0; i < itemsLen; i++)
     {
-        if (!foundItems[i])
+        Item* pItem = player->GetItemByGuid(ObjectGuid(items[i]));
+        if (!pItem)
             continue;
-
-        Item* pItem = foundItems[i];
 
         PlayerItem item;
         item.guid = pItem->GetGUID().GetRawValue();
@@ -105,11 +111,13 @@ GetPlayerItemsByGuidsResponse ToCloud9GrpcHandler::GetPlayerItemsByGuids(uint64 
         item.randomPropertyID = pItem->GetItemRandomPropertyId();
 
         // Don't forget to delete on "that" side.
-        char *text = (char*)malloc(sizeof(char) * (pItem->GetText().length() + 1));
+        std::string const& itemText = pItem->GetText();
+        char* text = static_cast<char*>(malloc(itemText.size() + 1));
         if (!text)
             ABORT("Failed to allocate the item text for the sidecar");
 
-        strcpy(text, pItem->GetText().c_str());
+        std::memcpy(text, itemText.data(), itemText.size());
+        text[itemText.size()] = '\0';
         item.text = text;
 
         itemsResult[itemsResultsItr] = item;
@@ -142,6 +150,8 @@ RemoveItemsWithGuidsFromPlayerResponse ToCloud9GrpcHandler::RemoveItemsWithGuids
         resp.updatedItemsSize = 0;
         return resp;
     }
+
+    itemsLen = std::min(itemsLen, MAX_ITEM_GUIDS);
 
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
 
