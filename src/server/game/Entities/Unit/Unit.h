@@ -922,6 +922,9 @@ public:
 
     [[nodiscard]] uint32 GetAttackTime(WeaponAttackType att) const
     {
+        if (att >= MAX_ATTACK)
+            return 0;
+
         float f_BaseAttackTime = GetFloatValue(static_cast<uint16>(UNIT_FIELD_BASEATTACKTIME) + att) / m_modAttackSpeedPct[att];
         return (uint32)f_BaseAttackTime;
     }
@@ -1232,7 +1235,13 @@ public:
     [[nodiscard]] float GetAttackPowerModNeg(bool ranged = false) const { return _attackPowerModNeg[ranged ? 1 : 0]; }
     void SetAttackPowerMods(bool ranged, float pos, float neg);
     [[nodiscard]] float GetWeaponDamageRange(WeaponAttackType attType, WeaponDamageRange type, uint8 damageIndex = 0) const;
-    void SetBaseWeaponDamage(WeaponAttackType attType, WeaponDamageRange damageRange, float value, uint8 damageIndex = 0) { m_weaponDamage[attType][damageRange][damageIndex] = value; }
+    void SetBaseWeaponDamage(WeaponAttackType attType, WeaponDamageRange damageRange, float value, uint8 damageIndex = 0)
+    {
+        if (attType >= MAX_ATTACK || damageRange >= MAX_WEAPON_DAMAGE_RANGE || damageIndex >= MAX_ITEM_PROTO_DAMAGES)
+            return;
+
+        m_weaponDamage[attType][damageRange][damageIndex] = value;
+    }
 
     // Virtual methods
     virtual bool UpdateStats(Stats stat) = 0;
