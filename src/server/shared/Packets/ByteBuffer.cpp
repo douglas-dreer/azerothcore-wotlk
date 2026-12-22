@@ -142,9 +142,11 @@ void ByteBuffer::AppendPackedTime(time_t time)
 
 void ByteBuffer::put(std::size_t pos, uint8 const* src, std::size_t cnt)
 {
-    ASSERT(pos + cnt <= size(), "Attempted to put value with size: {} in ByteBuffer (pos: {} size: {})", cnt, pos, size());
-    ASSERT(src, "Attempted to put a NULL-pointer in ByteBuffer (pos: {} size: {})", pos, size());
-    ASSERT(cnt, "Attempted to put a zero-sized value in ByteBuffer (pos: {} size: {})", pos, size());
+    if (pos > size() || cnt > size() - pos)
+        throw ByteBufferPositionException(true, pos, size(), cnt);
+
+    if (!src || !cnt)
+        throw ByteBufferSourceException(pos, size(), cnt);
 
     std::memcpy(&_storage[pos], src, cnt);
 }
